@@ -129,7 +129,7 @@ class AccountsModuleTests(TestCase):
             self.client.session.get('_auth_user_id')
         )
 
-    
+
     # ==========================================
     # 3. LOGOUT TESTS
     # ==========================================

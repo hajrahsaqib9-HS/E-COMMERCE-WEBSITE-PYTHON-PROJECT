@@ -62,6 +62,14 @@
     <a href="{% url 'cart:cart' %}" class="nav-icon" title="Shopping Bag">
         <i class="bi bi-bag"></i>
     </a>
+    <!-- My Orders -->
+{% if user.is_authenticated %}
+    <a href="{% url 'order_history' %}"
+       class="nav-icon"
+       title="My Orders">
+        <i class="bi bi-box-seam"></i>
+    </a>
+{% endif %}
 
     <a href="{% url 'accounts:login' %}" class="login-btn">
     Login
@@ -78,7 +86,7 @@
 {% endif %}
 
 </div>
-            
+
 
         </div>
     </div>
@@ -251,8 +259,6 @@
                         <small>{{ product.category }}</small>
 
                         <h5>{{ product.name }}</h5>
-
-                        
 <div class="rating">
     {% if product.stock > 0 %}
         <span class="text-success">
@@ -266,17 +272,24 @@
         </span>
     {% endif %}
 </div>
+<div class="product-bottom">
+    <span class="price">
+        Rs. {{ product.price|floatformat:0 }}
+    </span>
+    <form method="POST"
+          action="{% url 'cart:add_to_cart' product.id %}">
 
+        {% csrf_token %}
 
-                        <div class="product-bottom">
-                            <span class="price">
-                                Rs. {{ product.price|floatformat:0 }}
-                            </span>
+        <button type="submit"
+                class="add-btn"
+                title="Add to cart">
 
-                            <button class="add-btn" title="Add to cart">
-                                <i class="bi bi-bag-plus"></i>
-                            </button>
-                        </div>
+            <i class="bi bi-bag-plus"></i>
+
+        </button>
+    </form>
+</div>
                     </div>
 
                 </div>
