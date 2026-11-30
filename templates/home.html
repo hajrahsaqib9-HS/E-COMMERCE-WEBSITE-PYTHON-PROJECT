@@ -66,10 +66,6 @@
     <a href="{% url 'accounts:login' %}" class="login-btn">
     Login
     </a>
-    <a href="{% url 'accounts:profile' %}" class="nav-icon" title="My Profile">
-    <i class="bi bi-person-circle"></i>
-    </a>
-
     <!-- Profile Icon -->
     {% if user.is_authenticated %}
         <a href="/accounts/profile/" class="nav-icon" title="My Profile">
