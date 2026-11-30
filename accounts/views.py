@@ -1,9 +1,9 @@
+"""Views for VELORA customer accounts."""
 
-import logging
-
+# pylint: disable=no-member
 from django.shortcuts import render, redirect
 from django.contrib import messages
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.views.decorators.http import require_POST
@@ -13,11 +13,9 @@ from .models import UserProfile
 from .forms import SignupForm, UserProfileForm
 
 
-logger = logging.getLogger(__name__)
-
-
 # 1. CUSTOMER SIGNUP
 def signup_view(request):
+    """Register a new VELORA customer."""
 
     if request.user.is_authenticated:
         return redirect('accounts:profile')
@@ -46,13 +44,6 @@ def signup_view(request):
                     "We could not create your account. Please try again."
                 )
 
-            except Exception:
-                logger.exception("Unexpected error during signup.")
-                messages.error(
-                    request,
-                    "Something went wrong. Please try again later."
-                )
-
     else:
         form = SignupForm()
 
@@ -61,6 +52,7 @@ def signup_view(request):
 
 # 2. CUSTOMER LOGIN
 def login_view(request):
+    """Authenticate an existing customer."""
 
     if request.user.is_authenticated:
         return redirect('accounts:profile')
@@ -94,6 +86,7 @@ def login_view(request):
 @login_required
 @require_POST
 def logout_view(request):
+    """Log out the current customer."""
 
     logout(request)
 
@@ -102,76 +95,55 @@ def logout_view(request):
         "You have successfully logged out."
     )
 
-    return redirect('store:home')
+    return redirect('home')
 
 
 # 4. VIEW USER PROFILE
 @login_required
 def profile_view(request):
+    """Display the current customer's profile."""
 
-    try:
-        profile, created = UserProfile.objects.get_or_create(
-            user=request.user
-        )
+    profile, _ = UserProfile.objects.get_or_create(
+        user=request.user
+    )
 
-        return render(
-            request,
-            'accounts/profile.html',
-            {'profile': profile}
-        )
-
-    except Exception:
-        logger.exception("Error loading user profile.")
-
-        messages.error(
-            request,
-            "Unable to load your profile. Please try again."
-        )
-
-        return redirect('store:home')
+    return render(
+        request,
+        'accounts/profile.html',
+        {'profile': profile}
+    )
 
 
 # 5. UPDATE USER PROFILE
 @login_required
 def update_profile_view(request):
+    """Allow the customer to update profile information."""
 
-    try:
-        profile, created = UserProfile.objects.get_or_create(
-            user=request.user
+    profile, _ = UserProfile.objects.get_or_create(
+        user=request.user
+    )
+
+    if request.method == 'POST':
+        profile_form = UserProfileForm(
+            request.POST,
+            instance=profile
         )
 
-        if request.method == 'POST':
+        if profile_form.is_valid():
+            profile_form.save()
 
-            profile_form = UserProfileForm(
-                request.POST,
-                instance=profile
+            messages.success(
+                request,
+                "Your profile has been updated successfully!"
             )
 
-            if profile_form.is_valid():
-                profile_form.save()
+            return redirect('accounts:profile')
 
-                messages.success(
-                    request,
-                    "Your profile has been updated successfully!"
-                )
+    else:
+        profile_form = UserProfileForm(instance=profile)
 
-                return redirect('accounts:profile')
-
-        else:
-            profile_form = UserProfileForm(instance=profile)
-
-        return render(
-            request,
-            'accounts/update_profile.html',
-            {'form': profile_form}
-        )
-
-    except Exception:
-        logger.exception("Error updating user profile.")
-
-        messages.error(
-            request,
-            "Unable to update your profile. Please try again."
-        )
-
-        return redirect('accounts:profile')
+    return render(
+        request,
+        'accounts/update_profile.html',
+        {'form': profile_form}
+    )
