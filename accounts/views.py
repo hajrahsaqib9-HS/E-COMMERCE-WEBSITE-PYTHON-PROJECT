@@ -30,11 +30,13 @@ def signup_view(request):
                     UserProfile.objects.create(user=user)
 
                 login(request, user)
-
                 messages.success(
                     request,
                     "Your VELORA account has been created successfully!"
                 )
+
+                if request.session.pop("cart_pending_login", False):
+                    return redirect("cart:complete_pending_add")
 
                 return redirect('accounts:profile')
 
@@ -49,13 +51,14 @@ def signup_view(request):
 
     return render(request, 'accounts/signup.html', {'form': form})
 
-
 # 2. CUSTOMER LOGIN
 def login_view(request):
     """Authenticate an existing customer."""
 
     if request.user.is_authenticated:
-        return redirect('accounts:profile')
+        if request.session.get("cart_pending_login"):
+            return redirect("cart:complete_pending_add")
+        return redirect("accounts:profile")
 
     if request.method == 'POST':
         form = AuthenticationForm(request, data=request.POST)
@@ -69,6 +72,9 @@ def login_view(request):
                 f"Welcome back, {user.first_name or user.username}!"
             )
 
+            if request.session.pop("cart_pending_login", False):
+                return redirect("cart:complete_pending_add")
+
             return redirect('accounts:profile')
 
         messages.error(
@@ -80,7 +86,6 @@ def login_view(request):
         form = AuthenticationForm(request)
 
     return render(request, 'accounts/login.html', {'form': form})
-
 
 # 3. CUSTOMER LOGOUT
 @login_required
