@@ -13,6 +13,7 @@ DEBUG = True
 
 ALLOWED_HOSTS = []
 
+
 # Installed Applications
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -21,10 +22,12 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+
     'store',
     'accounts',
     'cart',
-    ]
+    'orders',
+]
 
 
 # Middleware
@@ -100,7 +103,10 @@ USE_TZ = True
 
 # Static Files
 STATIC_URL = 'static/'
-STATICFILES_DIRS = [BASE_DIR / 'static']
+
+STATICFILES_DIRS = [
+    BASE_DIR / 'static',
+]
 
 
 # Email Configuration

@@ -1,3 +1,4 @@
+
 """URL configuration for the VELORA e-commerce project."""
 
 from django.contrib import admin
@@ -15,4 +16,7 @@ urlpatterns = [
 
     # Cart and Checkout - Rida
     path('cart/', include('cart.urls')),
+
+    # Order Management - Emaan
+    path('orders/', include('orders.urls')),
 ]
