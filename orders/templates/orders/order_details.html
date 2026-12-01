@@ -19,6 +19,6 @@
         <p>{{ item.product_name }} — Quantity: {{ item.quantity }} — Rs. {{ item.get_total }}</p>
     {% endfor %}
 
-    <a href="{% url 'place_order' %}" class="btn order-btn">Place Another Order</a>
+    <a href="{% url 'home' %}" class="btn order-btn">Continue Shopping</a>
 </div>
 {% endblock %}
