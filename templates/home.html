@@ -1,3 +1,4 @@
+
 {% load static %}
 <!DOCTYPE html>
 <html lang="en">
@@ -46,17 +47,46 @@
             </ul>
 
             <div class="nav-actions">
-                <a href="#products" class="nav-icon" title="Search">
-                    <i class="bi bi-search"></i>
-                </a>
-                <a href="#" class="nav-icon" title="Wishlist">
-                    <i class="bi bi-heart"></i>
-                </a>
-                <a href="#" class="nav-icon" title="Shopping Bag">
-                    <i class="bi bi-bag"></i>
-                </a>
-                <a href="#" class="login-btn">Login</a>
-            </div>
+
+    <!-- Search -->
+    <a href="#products" class="nav-icon" title="Search">
+        <i class="bi bi-search"></i>
+    </a>
+
+    <!-- Wishlist -->
+    <a href="#" class="nav-icon" title="Wishlist">
+        <i class="bi bi-heart"></i>
+    </a>
+
+    <!-- Shopping Bag -->
+    <a href="{% url 'cart:cart' %}" class="nav-icon" title="Shopping Bag">
+        <i class="bi bi-bag"></i>
+    </a>
+    <!-- My Orders -->
+{% if user.is_authenticated %}
+    <a href="{% url 'order_history' %}"
+       class="nav-icon"
+       title="My Orders">
+        <i class="bi bi-box-seam"></i>
+    </a>
+{% endif %}
+
+    <a href="{% url 'accounts:login' %}" class="login-btn">
+    Login
+    </a>
+    <!-- Profile Icon -->
+    {% if user.is_authenticated %}
+        <a href="/accounts/profile/" class="nav-icon" title="My Profile">
+            <i class="bi bi-person-circle"></i>
+        </a>
+    {% else %}
+      <a href="{% url 'accounts:profile' %}" class="nav-icon" title="My Profile">
+    <i class="bi bi-person-circle"></i>
+</a>
+{% endif %}
+
+</div>
+
 
         </div>
     </div>
@@ -229,8 +259,6 @@
                         <small>{{ product.category }}</small>
 
                         <h5>{{ product.name }}</h5>
-
-                        
 <div class="rating">
     {% if product.stock > 0 %}
         <span class="text-success">
@@ -244,17 +272,24 @@
         </span>
     {% endif %}
 </div>
+<div class="product-bottom">
+    <span class="price">
+        Rs. {{ product.price|floatformat:0 }}
+    </span>
+    <form method="POST"
+          action="{% url 'cart:add_to_cart' product.id %}">
 
+        {% csrf_token %}
 
-                        <div class="product-bottom">
-                            <span class="price">
-                                Rs. {{ product.price|floatformat:0 }}
-                            </span>
+        <button type="submit"
+                class="add-btn"
+                title="Add to cart">
 
-                            <button class="add-btn" title="Add to cart">
-                                <i class="bi bi-bag-plus"></i>
-                            </button>
-                        </div>
+            <i class="bi bi-bag-plus"></i>
+
+        </button>
+    </form>
+</div>
                     </div>
 
                 </div>

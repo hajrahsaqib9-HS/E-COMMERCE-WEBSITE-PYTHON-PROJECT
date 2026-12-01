@@ -1,16 +1,28 @@
 
 """Views for the VELORA shopping cart and checkout."""
 
+import logging
+from decimal import Decimal
+
 from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+from django.db import DatabaseError, transaction
 from django.shortcuts import get_object_or_404, redirect, render
 
+from orders.models import Order, OrderItem
 from store.models import Product
-from .cart_logic import get_cart, save_cart, calculate_cart_total
+
+from .cart_logic import calculate_cart_total, get_cart, save_cart
+
+# Django ORM members are sometimes not recognized by Pylint.
+# pylint: disable=no-member
+
+logger = logging.getLogger(__name__)
 
 
 def prepare_cart(cart):
     """Prepare cart items using current product information from the database."""
-
     prepared_cart = {}
 
     if not isinstance(cart, dict):
@@ -18,13 +30,13 @@ def prepare_cart(cart):
 
     for product_id, item in cart.items():
         try:
+            if not isinstance(item, dict):
+                continue
+
             product = Product.objects.get(
                 pk=int(product_id),
                 is_available=True,
             )
-
-            if not isinstance(item, dict):
-                continue
 
             quantity = int(item.get("quantity", 1))
 
@@ -45,7 +57,12 @@ def prepare_cart(cart):
                 ),
             }
 
-        except (Product.DoesNotExist, ValueError, TypeError, AttributeError):
+        except (
+            Product.DoesNotExist,
+            ValueError,
+            TypeError,
+            AttributeError,
+        ):
             continue
 
     return prepared_cart
@@ -92,7 +109,6 @@ def add_to_cart(request, product_id):
         }
 
         save_cart(request, cart)
-
         messages.success(request, "Product added to your cart!")
 
     return redirect("cart:cart")
@@ -104,10 +120,14 @@ def cart_view(request):
     cart = prepare_cart(get_cart(request))
     total = calculate_cart_total(cart)
 
-    return render(request, "cart/cart.html", {
-        "cart": cart,
-        "total": total,
-    })
+    return render(
+        request,
+        "cart/cart.html",
+        {
+            "cart": cart,
+            "total": total,
+        },
+    )
 
 
 def update_quantity(request, product_id):
@@ -150,7 +170,12 @@ def update_quantity(request, product_id):
 
             messages.success(request, "Cart quantity updated.")
 
-    except (ValueError, TypeError, Product.DoesNotExist, AttributeError):
+    except (
+        ValueError,
+        TypeError,
+        Product.DoesNotExist,
+        AttributeError,
+    ):
         messages.error(
             request,
             "Unable to update this product quantity.",
@@ -184,7 +209,7 @@ def remove_from_cart(request, product_id):
 
 
 def checkout_view(request):
-    """Collect and save customer delivery details."""
+    """Validate checkout details and create a customer order."""
 
     cart = prepare_cart(get_cart(request))
 
@@ -196,94 +221,170 @@ def checkout_view(request):
     checkout_details = request.session.get("checkout_details", {})
 
     if request.method == "POST":
+        full_name = request.POST.get("full_name", "").strip()
+        email = request.POST.get("email", "").strip()
+        phone = request.POST.get("phone", "").strip()
+        address = request.POST.get("address", "").strip()
+        city = request.POST.get("city", "").strip()
+        payment_method = request.POST.get("payment_method", "").strip()
 
-        # Recheck stock before saving delivery details.
-        if any(item["stock_limit_exceeded"] for item in cart.values()):
+        checkout_details = {
+            "full_name": full_name,
+            "email": email,
+            "phone": phone,
+            "address": address,
+            "city": city,
+            "payment_method": payment_method,
+        }
+
+        request.session["checkout_details"] = checkout_details
+
+        if not all([
+            full_name,
+            email,
+            phone,
+            address,
+            city,
+            payment_method,
+        ]):
+            messages.error(request, "Please fill in all required fields.")
+            return render(
+                request,
+                "cart/checkout.html",
+                {
+                    "cart": cart,
+                    "total": total,
+                    "checkout_details": checkout_details,
+                },
+            )
+
+        try:
+            validate_email(email)
+        except ValidationError:
+            messages.error(request, "Please enter a valid email address.")
+            return render(
+                request,
+                "cart/checkout.html",
+                {
+                    "cart": cart,
+                    "total": total,
+                    "checkout_details": checkout_details,
+                },
+            )
+
+        if payment_method != "Cash on Delivery":
+            messages.error(request, "Please select a valid payment method.")
+            return render(
+                request,
+                "cart/checkout.html",
+                {
+                    "cart": cart,
+                    "total": total,
+                    "checkout_details": checkout_details,
+                },
+            )
+
+        try:
+            with transaction.atomic():
+                current_cart = get_cart(request)
+
+                if not isinstance(current_cart, dict):
+                    raise ValueError("Your cart is empty.")
+
+                order_products = []
+                order_total = Decimal("0.00")
+
+                for product_id, item in current_cart.items():
+                    if not isinstance(item, dict):
+                        raise ValueError("Invalid cart item.")
+
+                    product = Product.objects.select_for_update().filter(
+                        pk=product_id,
+                        is_available=True,
+                    ).first()
+
+                    if product is None:
+                        raise ValueError(
+                            "A product in your cart is no longer available."
+                        )
+
+                    try:
+                        quantity = int(item.get("quantity", 0))
+                    except (ValueError, TypeError) as exc:
+                        raise ValueError(
+                            "Invalid product quantity."
+                        ) from exc
+
+                    if quantity < 1:
+                        raise ValueError("Invalid product quantity.")
+
+                    if quantity > product.stock:
+                        raise ValueError(
+                            f"Not enough stock available for {product.name}."
+                        )
+
+                    order_products.append((product, quantity))
+                    order_total += product.price * quantity
+
+                if not order_products:
+                    raise ValueError("Your cart is empty.")
+
+                order = Order.objects.create(
+                    user=(
+                        request.user
+                        if request.user.is_authenticated
+                        else None
+                    ),
+                    customer_name=full_name,
+                    email=email,
+                    phone=phone,
+                    address=address,
+                    city=city,
+                    payment_method=payment_method,
+                    total_amount=order_total,
+                )
+
+                for product, quantity in order_products:
+                    OrderItem.objects.create(
+                        order=order,
+                        product_name=product.name,
+                        quantity=quantity,
+                        price=product.price,
+                    )
+
+                    product.stock -= quantity
+                    product.save(update_fields=["stock"])
+
+            save_cart(request, {})
+            request.session.pop("checkout_details", None)
+            request.session.pop("checkout_summary", None)
+
+            messages.success(
+                request,
+                "Your order has been placed successfully!",
+            )
+
+            return redirect(
+                "order_confirmation",
+                order_number=order.order_number,
+            )
+
+        except ValueError as error:
+            messages.error(request, str(error))
+
+        except DatabaseError:
+            logger.exception("Database error while placing an order.")
             messages.error(
                 request,
-                "Please update your cart because some products exceed available stock.",
+                "Something went wrong while placing your order. Please try again.",
             )
 
-        else:
-            full_name = request.POST.get("full_name", "").strip()
-            phone = request.POST.get("phone", "").strip()
-            address = request.POST.get("address", "").strip()
-            city = request.POST.get("city", "").strip()
-
-            phone_digits = "".join(
-                character for character in phone if character.isdigit()
-            )
-            cleaned_phone = (
-                phone.replace("+", "")
-                .replace("-", "")
-                .replace(" ", "")
-                .replace("(", "")
-                .replace(")", "")
-            )
-
-            if not all([full_name, phone, address, city]):
-                messages.error(
-                    request,
-                    "Please fill in all delivery details.",
-                )
-
-            elif len(full_name) < 3:
-                messages.error(
-                    request,
-                    "Please enter a valid full name.",
-                )
-
-            elif (
-                not cleaned_phone.isdigit()
-                or not 10 <= len(phone_digits) <= 13
-            ):
-                messages.error(
-                    request,
-                    "Please enter a valid phone number.",
-                )
-
-            elif len(address) < 5:
-                messages.error(
-                    request,
-                    "Please enter a complete delivery address.",
-                )
-
-            else:
-                request.session["checkout_details"] = {
-                    "full_name": full_name,
-                    "phone": phone,
-                    "address": address,
-                    "city": city,
-                }
-
-                # Store JSON-serializable values in the session.
-                checkout_items = {
-                    product_id: {
-                        "name": item["name"],
-                        "price": str(item["price"]),
-                        "quantity": item["quantity"],
-                        "subtotal": str(item["subtotal"]),
-                    }
-                    for product_id, item in cart.items()
-                }
-
-                request.session["checkout_summary"] = {
-                    "items": checkout_items,
-                    "total": str(total),
-                    "status": "delivery_details_saved",
-                }
-
-                request.session.modified = True
-
-                messages.success(
-                    request,
-                    "Delivery details saved successfully.",
-                )
-
-                return redirect("cart:checkout")
-
-    return render(request, "cart/checkout.html", {
-        "cart": cart,
-        "total": total,
-        "checkout_details": checkout_details,
-    })
+    return render(
+        request,
+        "cart/checkout.html",
+        {
+            "cart": cart,
+            "total": total,
+            "checkout_details": checkout_details,
+        },
+    )

@@ -1,11 +1,22 @@
-﻿"""URL configuration for the ecommerce project."""
+
+"""URL configuration for the VELORA e-commerce project."""
 
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import path, include
+from store.views import home
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
-    path("", include("store.urls")),
-    path("accounts/", include("accounts.urls")),
-    path("orders/", include("orders.urls")),
+    path('admin/', admin.site.urls),
+
+    # Home and Product Browsing - Hajrah
+    path('', home, name='home'),
+
+    # Authentication and Account - Hareem
+    path('accounts/', include('accounts.urls')),
+
+    # Cart and Checkout - Rida
+    path('cart/', include('cart.urls')),
+
+    # Order Management - Emaan
+    path('orders/', include('orders.urls')),
 ]
