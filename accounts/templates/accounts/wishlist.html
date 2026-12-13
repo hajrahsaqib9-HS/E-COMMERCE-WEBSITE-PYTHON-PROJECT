@@ -1,0 +1,67 @@
+
+{% extends "accounts/base.html" %}
+
+{% block content %}
+
+<div class="container py-5">
+    <h2 class="mb-4">My Wishlist</h2>
+
+    {% if wishlist_items %}
+        <div class="row g-4">
+            {% for item in wishlist_items %}
+                <div class="col-md-4 col-lg-3">
+                    <div class="card h-100 shadow-sm">
+
+                        {% if item.product.image_url %}
+                            <img
+                                src="{{ item.product.image_url }}"
+                                class="card-img-top"
+                                alt="{{ item.product.name }}"
+                                style="height: 220px; object-fit: cover;"
+                            >
+                        {% endif %}
+
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                {{ item.product.name }}
+                            </h5>
+
+                            <p class="fw-bold">
+                                Rs. {{ item.product.price }}
+                            </p>
+
+                            <a
+                                href="{% url 'store:product_detail' item.product.id %}"
+                                class="btn btn-outline-dark btn-sm"
+                            >
+                                View Product
+                            </a>
+
+                            <form
+                                method="POST"
+                                action="{% url 'accounts:remove_from_wishlist' item.id %}"
+                                class="mt-2"
+                            >
+                                {% csrf_token %}
+                                <button
+                                    type="submit"
+                                    class="btn btn-danger btn-sm"
+                                >
+                                    Remove
+                                </button>
+                            </form>
+                        </div>
+
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>Your wishlist is empty.</p>
+        <a href="{% url 'home' %}" class="btn btn-dark">
+            Continue Shopping
+        </a>
+    {% endif %}
+</div>
+
+{% endblock %}

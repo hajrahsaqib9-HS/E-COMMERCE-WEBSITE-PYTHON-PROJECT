@@ -64,8 +64,10 @@
 </form>
 
     <!-- Wishlist -->
-    <a href="#" class="nav-icon" title="Wishlist">
-        <i class="bi bi-heart"></i>
+    <a href="{% url 'accounts:wishlist' %}"
+   class="nav-icon"
+   title="Wishlist">
+    <i class="bi bi-heart"></i>
     </a>
 
     <!-- Shopping Bag -->
@@ -81,18 +83,30 @@
     </a>
 {% endif %}
 
-    <a href="{% url 'accounts:login' %}" class="login-btn">
-    Login
-    </a>
-    <!-- Profile Icon -->
     {% if user.is_authenticated %}
-        <a href="/accounts/profile/" class="nav-icon" title="My Profile">
-            <i class="bi bi-person-circle"></i>
-        </a>
-    {% else %}
-      <a href="{% url 'accounts:profile' %}" class="nav-icon" title="My Profile">
-    <i class="bi bi-person-circle"></i>
-</a>
+    <!-- Profile -->
+    <a href="{% url 'accounts:profile' %}"
+       class="nav-icon"
+       title="My Profile">
+        <i class="bi bi-person-circle"></i>
+    </a>
+
+    <!-- Logout -->
+    <form method="POST"
+          action="{% url 'accounts:logout' %}"
+          class="d-inline">
+        {% csrf_token %}
+        <button type="submit" class="login-btn border-0">
+            Logout
+        </button>
+    </form>
+
+{% else %}
+    <!-- Login -->
+    <a href="{% url 'accounts:login' %}"
+       class="login-btn">
+        Login
+    </a>
 {% endif %}
 
 </div>
@@ -263,9 +277,15 @@
 
     <span class="product-badge">Featured</span>
 
-    <button class="wishlist-btn">
+    <form method="POST"
+      action="{% url 'accounts:add_to_wishlist' product.id %}">
+    {% csrf_token %}
+    <button type="submit"
+            class="wishlist-btn"
+            title="Add to Wishlist">
         <i class="bi bi-heart"></i>
     </button>
+    </form>
 
 </div>
 

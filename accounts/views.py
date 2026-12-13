@@ -1,15 +1,15 @@
 """Views for VELORA customer accounts."""
 
 # pylint: disable=no-member
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.views.decorators.http import require_POST
 from django.db import transaction, IntegrityError
-
-from .models import UserProfile
+from store.models import Product
+from .models import UserProfile, WishlistItem
 from .forms import SignupForm, UserProfileForm
 
 
@@ -119,6 +119,7 @@ def profile_view(request):
     )
 
 
+
 # 5. UPDATE USER PROFILE
 @login_required
 def update_profile_view(request):
@@ -131,7 +132,8 @@ def update_profile_view(request):
     if request.method == 'POST':
         profile_form = UserProfileForm(
             request.POST,
-            instance=profile
+            instance=profile,
+            user=request.user
         )
 
         if profile_form.is_valid():
@@ -145,10 +147,57 @@ def update_profile_view(request):
             return redirect('accounts:profile')
 
     else:
-        profile_form = UserProfileForm(instance=profile)
+        profile_form = UserProfileForm(
+            instance=profile,
+            user=request.user
+        )
 
     return render(
         request,
         'accounts/update_profile.html',
         {'form': profile_form}
     )
+
+@login_required
+def wishlist_view(request):
+    """Display the logged-in user's wishlist."""
+    wishlist_items = WishlistItem.objects.filter(
+        user=request.user
+    ).select_related('product')
+
+    return render(
+        request,
+        'accounts/wishlist.html',
+        {'wishlist_items': wishlist_items}
+    )
+
+
+@login_required
+@require_POST
+def add_to_wishlist(request, product_id):
+    """Add a product to the user's wishlist."""
+
+    product = get_object_or_404(Product, id=product_id)
+
+    WishlistItem.objects.get_or_create(
+        user=request.user,
+        product=product
+    )
+
+    messages.success(request, "Product added to your wishlist!")
+    return redirect('accounts:wishlist')
+
+
+@login_required
+@require_POST
+def remove_from_wishlist(request, item_id):
+    """Remove a product from the user's wishlist."""
+    item = get_object_or_404(
+        WishlistItem,
+        id=item_id,
+        user=request.user
+    )
+
+    item.delete()
+    messages.success(request, "Product removed from your wishlist!")
+    return redirect('accounts:wishlist')
