@@ -1,3 +1,4 @@
+
 {% load static %}
 <!DOCTYPE html>
 <html lang="en">
@@ -46,17 +47,70 @@
             </ul>
 
             <div class="nav-actions">
-                <a href="#products" class="nav-icon" title="Search">
-                    <i class="bi bi-search"></i>
-                </a>
-                <a href="#" class="nav-icon" title="Wishlist">
-                    <i class="bi bi-heart"></i>
-                </a>
-                <a href="#" class="nav-icon" title="Shopping Bag">
-                    <i class="bi bi-bag"></i>
-                </a>
-                <a href="#" class="login-btn">Login</a>
-            </div>
+
+    <!-- Product Search -->
+<form method="GET" action="{% url 'home' %}#products" class="d-flex">
+    <input
+        type="search"
+        name="q"
+        class="form-control"
+        placeholder="Search products..."
+        value="{{ search_query }}"
+        aria-label="Search products"
+    >
+    <button type="submit" class="btn btn-outline-dark ms-2">
+        <i class="bi bi-search"></i>
+    </button>
+</form>
+
+    <!-- Wishlist -->
+    <a href="{% url 'accounts:wishlist' %}"
+   class="nav-icon"
+   title="Wishlist">
+    <i class="bi bi-heart"></i>
+    </a>
+
+    <!-- Shopping Bag -->
+    <a href="{% url 'cart:cart' %}" class="nav-icon" title="Shopping Bag">
+        <i class="bi bi-bag"></i>
+    </a>
+    <!-- My Orders -->
+{% if user.is_authenticated %}
+    <a href="{% url 'order_history' %}"
+       class="nav-icon"
+       title="My Orders">
+        <i class="bi bi-box-seam"></i>
+    </a>
+{% endif %}
+
+    {% if user.is_authenticated %}
+    <!-- Profile -->
+    <a href="{% url 'accounts:profile' %}"
+       class="nav-icon"
+       title="My Profile">
+        <i class="bi bi-person-circle"></i>
+    </a>
+
+    <!-- Logout -->
+    <form method="POST"
+          action="{% url 'accounts:logout' %}"
+          class="d-inline">
+        {% csrf_token %}
+        <button type="submit" class="login-btn border-0">
+            Logout
+        </button>
+    </form>
+
+{% else %}
+    <!-- Login -->
+    <a href="{% url 'accounts:login' %}"
+       class="login-btn">
+        Login
+    </a>
+{% endif %}
+
+</div>
+
 
         </div>
     </div>
@@ -210,27 +264,41 @@
                 <div class="product-card">
 
                     <div class="product-image">
-                        {% if product.image_url %}
-                        <img src="{{ product.image_url }}"
-                             alt="{{ product.name }}">
-                        {% else %}
-                        <img src="https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=600&q=80"
-                             alt="{{ product.name }}">
-                        {% endif %}
 
-                        <span class="product-badge">Featured</span>
+    <a href="{% url 'store:product_detail' product.id %}">
+        {% if product.image_url %}
+            <img src="{{ product.image_url }}"
+                 alt="{{ product.name }}">
+        {% else %}
+            <img src="https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=600&q=80"
+                 alt="{{ product.name }}">
+        {% endif %}
+    </a>
 
-                        <button class="wishlist-btn">
-                            <i class="bi bi-heart"></i>
-                        </button>
-                    </div>
+    <span class="product-badge">Featured</span>
+
+    <form method="POST"
+      action="{% url 'accounts:add_to_wishlist' product.id %}">
+    {% csrf_token %}
+    <button type="submit"
+            class="wishlist-btn"
+            title="Add to Wishlist">
+        <i class="bi bi-heart"></i>
+    </button>
+    </form>
+
+</div>
 
                     <div class="product-info">
                         <small>{{ product.category }}</small>
+                        <h5>
+    <a href="{% url 'store:product_detail' product.id %}"
+       class="text-decoration-none text-dark">
+        {{ product.name }}
+    </a>
+</h5>
 
-                        <h5>{{ product.name }}</h5>
 
-                        
 <div class="rating">
     {% if product.stock > 0 %}
         <span class="text-success">
@@ -244,17 +312,24 @@
         </span>
     {% endif %}
 </div>
+<div class="product-bottom">
+    <span class="price">
+        Rs. {{ product.price|floatformat:0 }}
+    </span>
+    <form method="POST"
+          action="{% url 'cart:add_to_cart' product.id %}">
 
+        {% csrf_token %}
 
-                        <div class="product-bottom">
-                            <span class="price">
-                                Rs. {{ product.price|floatformat:0 }}
-                            </span>
+        <button type="submit"
+                class="add-btn"
+                title="Add to cart">
 
-                            <button class="add-btn" title="Add to cart">
-                                <i class="bi bi-bag-plus"></i>
-                            </button>
-                        </div>
+            <i class="bi bi-bag-plus"></i>
+
+        </button>
+    </form>
+</div>
                     </div>
 
                 </div>

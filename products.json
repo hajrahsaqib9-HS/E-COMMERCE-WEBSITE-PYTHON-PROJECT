@@ -1,0 +1,77 @@
+[
+{
+    "model": "store.product",
+    "pk": 2,
+    "fields": {
+        "name": "Rose Pink Bag",
+        "category": "Handbags",
+        "description": "Elegant pink handbag for everyday use.",
+        "price": "2500.00",
+        "image_url": "https://bagzar.com.pk/cdn/shop/files/ChatGPTImageMay13202607_23_52P.jpg?v=1778682285",
+        "stock": 10,
+        "is_available": true,
+        "is_featured": true,
+        "created_at": "2026-11-25T11:31:40.413Z"
+    }
+},
+{
+    "model": "store.product",
+    "pk": 3,
+    "fields": {
+        "name": "Black bag",
+        "category": "Handbags",
+        "description": "Black handbag for girls",
+        "price": "3500.00",
+        "image_url": "https://static.markaz.app/pakistan/products/2124-39-745387-product-1.webp",
+        "stock": 0,
+        "is_available": true,
+        "is_featured": true,
+        "created_at": "2026-11-25T11:33:08.333Z"
+    }
+},
+{
+    "model": "store.product",
+    "pk": 4,
+    "fields": {
+        "name": "Lavender Women's Dress",
+        "category": "Clothing",
+        "description": "Beautiful lavender dress with a stylish and comfortable design.",
+        "price": "5000.00",
+        "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ4YSp2H38LqyzjnWZdbHBX-Y3VcM2klMEiMNIfHKMr8_tVvMz4R1ZLrSc&s=10",
+        "stock": 15,
+        "is_available": true,
+        "is_featured": true,
+        "created_at": "2026-11-25T11:35:22.669Z"
+    }
+},
+{
+    "model": "store.product",
+    "pk": 5,
+    "fields": {
+        "name": "Elegant Pearl Necklace",
+        "category": "Jewellery",
+        "description": "Stylish pearl necklace for special occasions.",
+        "price": "1900.00",
+        "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT0Z5tzSKvVdKrFjoOElzXaPMAK4SQIFmbqsv3E5bSDxuUlxCmo4uSWXGVV&s=10",
+        "stock": 10,
+        "is_available": true,
+        "is_featured": true,
+        "created_at": "2026-11-25T11:36:47.314Z"
+    }
+},
+{
+    "model": "store.product",
+    "pk": 6,
+    "fields": {
+        "name": "Classic White Sneakers",
+        "category": "Shoes",
+        "description": "Comfortable white sneakers for casual everyday wear.",
+        "price": "5000.00",
+        "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT-nJLvKF46CBM8jysor98d4D_EE1JZL6HB2K3fw0624lAz-P7SHZ_xSVM&s=10",
+        "stock": 10,
+        "is_available": true,
+        "is_featured": true,
+        "created_at": "2026-11-25T11:38:11.378Z"
+    }
+}
+]
